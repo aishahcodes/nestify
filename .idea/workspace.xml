@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AgentSessionsTreeProjectOrder">{}</component>
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="0f09b7f1-1f51-4a1c-b4b6-c4794ad8af91" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/.agents/skills/react-router/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.agents/skills/react-router/references/data-mode.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.agents/skills/react-router/references/declarative-mode.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.agents/skills/react-router/references/framework-mode.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.agents/skills/react-router/references/rsc.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.dockerignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Dockerfile" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/app.css" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/root.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/routes.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/routes/home.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/components/Navbar.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/components/ui/Button.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/puter.action.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/public/favicon.ico" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/react-router.config.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/tsconfig.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/type.d.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/vite.config.ts" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0058847371956245" />
+      <entry key="MS500" value="1.4881764324746152" />
+      <entry key="S2" value="3.6033689336290307" />
+      <entry key="S5" value="6.873104310180534" />
+      <entry key="S10" value="10.536157653452634" />
+      <entry key="S30" value="17.768423520678134" />
+      <entry key="S60" value="22.92592139046113" />
+      <entry key="M2" value="30.843721310593605" />
+      <entry key="M5" value="45.355849126097326" />
+      <entry key="M10" value="57.89047058185289" />
+      <entry key="M15" value="66.57270142854938" />
+      <entry key="M30" value="85.77377787736229" />
+      <entry key="H1" value="112.76438929135878" />
+      <entry key="H2" value="159.6639278478582" />
+      <entry key="H4" value="228.1328569953358" />
+      <entry key="D1" value="361.783790313377" />
+      <entry key="W1" value="398.35331895527054" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="8.641743239680628E-185" />
+      <entry key="S10" value="9.515684163704104E-93" />
+      <entry key="S30" value="2.7081753717739906E-31" />
+      <entry key="S60" value="7.046839882138039E-16" />
+      <entry key="M2" value="3.7315368535533224E-8" />
+      <entry key="M5" value="0.0017869055330929238" />
+      <entry key="M10" value="0.07744758754820588" />
+      <entry key="M15" value="0.29370190338917607" />
+      <entry key="M30" value="1.2626912198949136" />
+      <entry key="H1" value="3.389877518884131" />
+      <entry key="H2" value="7.807963522237653" />
+      <entry key="H4" value="14.506406608660713" />
+      <entry key="D1" value="27.717973626651638" />
+      <entry key="W1" value="31.34131504008784" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.8879699535190302" />
+      <entry key="MS500" value="1.4524625220067162" />
+      <entry key="S2" value="3.579441377085553" />
+      <entry key="S5" value="6.852833215635347" />
+      <entry key="S10" value="10.518457345786608" />
+      <entry key="S30" value="17.755412680862594" />
+      <entry key="S60" value="22.914651352035026" />
+      <entry key="M2" value="30.83309751608585" />
+      <entry key="M5" value="45.34955330148081" />
+      <entry key="M10" value="57.96064384388707" />
+      <entry key="M15" value="66.85770291868528" />
+      <entry key="M30" value="87.02439608968926" />
+      <entry key="H1" value="116.1404829297808" />
+      <entry key="H2" value="167.4576606941879" />
+      <entry key="H4" value="242.62695918588963" />
+      <entry key="D1" value="389.4980857970272" />
+      <entry key="W1" value="429.69404605603853" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 8,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3NuXn00MUgpExTUgPFWfft4JTuc" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "main",
+    "javascript.preferred.runtime.type.id": "node",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "com.intellij.mcpserver.settings",
+    "ts.external.directory.path": "C:\\Users\\sarah\\WebstormProjects\\nestify\\node_modules\\typescript\\lib"
+  }
+}]]></component>
+  <component name="RecentsManager">
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\sarah\WebstormProjects\nestify\app\routes" />
+      <recent name="C:\Users\sarah\WebstormProjects\nestify\components" />
+    </key>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-9f26556bf277-JavaScript-WS-263.9005.87" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="0f09b7f1-1f51-4a1c-b4b6-c4794ad8af91" name="Changes" comment="" />
+      <created>1798098091661</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1798098091661</updated>
+      <workItem from="1798098092120" duration="1551000" />
+      <workItem from="1798099738350" duration="1581000" />
+      <workItem from="1798102525177" duration="19636000" />
+      <workItem from="1798135805708" duration="1036000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>

@@ -11,6 +11,7 @@ const Upload = ({onComplete}: UploadProps) => {
     const [file, setFile] = useState<File |null>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [error, setError] = useState<string | null>(null);
 
     const { isSignedIn } = useOutletContext<AuthContext>();
     const isSignedInRef = useRef(isSignedIn);
@@ -38,6 +39,7 @@ const Upload = ({onComplete}: UploadProps) => {
         }
         setFile(null);
         setProgress(0);
+        setError(null);
     }, [isSignedIn]);
 
     useEffect(() => () => {
@@ -51,6 +53,7 @@ const Upload = ({onComplete}: UploadProps) => {
 
         setFile(selectedFile);
         setProgress(0);
+        setError(null);
 
         const reader = new FileReader();
         readerRef.current = reader;
@@ -82,7 +85,11 @@ const Upload = ({onComplete}: UploadProps) => {
             intervalRef.current = intervalId;
         };
         reader.onerror = () => {
-            if (readerRef.current === reader) readerRef.current = null;
+            if (readerRef.current !== reader) return;
+            readerRef.current = null;
+            setFile(null);
+            setProgress(0);
+            setError("Unable to read this file. Please try again.");
         };
         reader.readAsDataURL(selectedFile);
     };
@@ -108,8 +115,12 @@ const Upload = ({onComplete}: UploadProps) => {
         event.preventDefault();
         setIsDragging(false);
         if (!isSignedInRef.current) return;
+
         const droppedFile = event.dataTransfer.files[0];
-        if (droppedFile) processFile(droppedFile);
+        const allowedTypes = ['image/jpeg', 'image/png'];
+        if (droppedFile && allowedTypes.includes(droppedFile.type)) {
+            processFile(droppedFile);
+        }
     };
 
     return (
@@ -138,6 +149,7 @@ const Upload = ({onComplete}: UploadProps) => {
                             ): ("Sign in or sign up with Puter to upload")}
                         </p>
                         <p className="help">Maximum file size 50 MB.</p>
+                        {error && <p className="text-red-600" role="alert">{error}</p>}
                     </div>
                 </div>
             ) : (

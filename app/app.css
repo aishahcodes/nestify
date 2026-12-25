@@ -667,3 +667,13 @@ body {
 .bg-background {
   background: transparent !important;
 }
+.home .hero h1,
+.home .hero h1 * {
+    font-family: "Instrument Serif", serif;
+    letter-spacing: -0.02em;
+}
+
+.home .hero h1 .brand-name {
+    font-style: italic;
+    color: #6aa8f5;
+}

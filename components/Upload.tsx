@@ -4,7 +4,7 @@ import {CheckCircle2, ImageIcon, UploadIcon} from "lucide-react";
 import {PROGRESS_INTERVAL_MS, PROGRESS_STEP, REDIRECT_DELAY_MS} from "../lib/constants";
 
 type UploadProps = {
-    onComplete?: (base64: string) => void;
+    onComplete?: (base64: string) => Promise<boolean | void> | boolean | void;
 }
 
 const Upload = ({onComplete}: UploadProps) => {
@@ -78,7 +78,7 @@ const Upload = ({onComplete}: UploadProps) => {
                     if (intervalRef.current === intervalId) intervalRef.current = null;
                     redirectTimeoutRef.current = window.setTimeout(() => {
                         redirectTimeoutRef.current = null;
-                        if (isSignedInRef.current) onComplete?.(base64);
+                        if (isSignedInRef.current) void completeUpload(base64);
                     }, REDIRECT_DELAY_MS);
                 }
             }, PROGRESS_INTERVAL_MS);
@@ -92,6 +92,22 @@ const Upload = ({onComplete}: UploadProps) => {
             setError("Unable to read this file. Please try again.");
         };
         reader.readAsDataURL(selectedFile);
+    };
+
+    const completeUpload = async (base64: string) => {
+        try {
+            const completed = await onComplete?.(base64);
+            if (completed === false && isSignedInRef.current) {
+                setFile(null);
+                setProgress(0);
+                setError("Unable to upload this file. Please try again.");
+            }
+        } catch {
+            if (!isSignedInRef.current) return;
+            setFile(null);
+            setProgress(0);
+            setError("Unable to upload this file. Please try again.");
+        }
     };
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {

@@ -10,12 +10,12 @@ import {
 } from "./utils";
 
 export const getOrCreateHostingConfig= async (): Promise<HostingConfig | null> => {
-    const existing = (await puter.kv.get(HOSTING_CONFIG_KEY)) as HostingConfig | null;
-
-    if(existing?.subdomain) return { subdomain: existing.subdomain };
-
-    const subdomain = createHostingSlug();
     try {
+        const existing = (await puter.kv.get(HOSTING_CONFIG_KEY)) as HostingConfig | null;
+
+        if (existing?.subdomain) return { subdomain: existing.subdomain };
+
+        const subdomain = createHostingSlug();
         const created = await puter.hosting.create(subdomain, '.');
         const record = { subdomain: created.subdomain };
 
@@ -23,10 +23,10 @@ export const getOrCreateHostingConfig= async (): Promise<HostingConfig | null> =
 
         return record;
     } catch (e) {
-        console.warn(`Could not create subdomain: ${e}`);
+        console.warn(`Could not set up hosting: ${e}`);
         return null;
     }
-}
+   }
 
 export const uploadImageToHosting = async ({ hosting, url, projectId, label }:
                                            StoreHostedImageParams): Promise<HostedAsset | null> => {
@@ -50,7 +50,12 @@ export const uploadImageToHosting = async ({ hosting, url, projectId, label }:
             type: contentType,
         });
 
-        await puter.fs.mkdir(dir, { createMissingParents: true });
+        try {
+            await puter.fs.mkdir(dir, { createMissingParents: true });
+        } catch (e) {
+            const info = await puter.fs.stat(dir).catch(() => null);
+            if (!(info?.isDir || (info as any)?.is_dir)) throw e;
+        }
         await puter.fs.write(filePath, uploadFile);
 
         const hostedUrl = getHostedUrl({ subdomain: hosting.subdomain }, filePath);

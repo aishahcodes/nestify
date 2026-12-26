@@ -2,6 +2,8 @@ import puter from "@heyputer/puter.js";
 import { getOrCreateHostingConfig, uploadImageToHosting } from "./puter.hosting";
 import {isHostedUrl} from "./utils";
 
+const projectKey = (projectId: string) => `nestify_project_${projectId}`;
+
 export const signIn = async () => await puter.auth.signIn();
 
 export const signOut = () => puter.auth.signOut();
@@ -58,11 +60,26 @@ export const createProject = async ({ item }: CreateProjectParams):
     }
 
     try {
-        // Call the Puter worker to store project in kv
+        const stored = await puter.kv.set(projectKey(projectId), payload);
+        if (!stored) return null;
 
         return payload;
     } catch (e) {
         console.log('Failed to save project', e)
+        return null;
+    }
+}
+
+export const getProject = async (projectId: string): Promise<DesignItem | null> => {
+    try {
+        const project = await puter.kv.get(projectKey(projectId)) as DesignItem | null;
+        if (!project || project.id !== projectId || typeof project.sourceImage !== "string") {
+            return null;
+        }
+
+        return project;
+    } catch (e) {
+        console.warn('Failed to load project', e);
         return null;
     }
 }

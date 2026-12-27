@@ -1,33 +1,50 @@
 import {useEffect, useState, useRef} from "react";
-import {useLocation, useParams, useNavigate} from "react-router";
-import {getProject} from "../../lib/puter.action";
+import {useOutletContext, useParams, useNavigate} from "react-router";
+import {createProject, getProjectById} from "../../lib/puter.action";
 import {generate3DView} from "../../lib/ai.action";
 import {Box, X, Share2, Download, RefreshCcw} from "lucide-react";
 import Button from "../../components/ui/Button";
 
 const VisualizerId = () => {
     const navigate = useNavigate();
-    const location = useLocation();
     const { id } = useParams();
-    const locationState = location.state as VisualizerLocationState | null;
     const hasInitialGenerated = useRef(false);
-    const initialRender = locationState?.initialRender;
     const [isProcessing, setIsProcessing] = useState(false);
-    const [currentImage, setCurrentImage] = useState<string | null>(initialRender || null);
+    const [currentImage, setCurrentImage] = useState<string | null>( null);
+    const { userId } = useOutletContext<AuthContext>()
+    const [project, setProject] = useState<DesignItem | null>(null);
+    const [isProjectLoading, setIsProjectLoading] = useState(true);
+
+
+
+
 
     const handleBack = () => navigate('/');
 
-    const runGeneration = async () => {
-        if(!initialImage) return;
+    const runGeneration = async (item: DesignItem) => {
+        if(!id || !item.sourceImage) return;
 
         try {
             setIsProcessing(true);
-            const result= await generate3DView({sourceImage: initialImage});
+            const result = await generate3DView({ sourceImage: item.sourceImage });
 
             if(result.renderedImage) {
                 setCurrentImage(result.renderedImage);
 
-                //update the project with the rendered image.
+                const updatedItem = {
+                    ...item,
+                    renderedImage: result.renderedImage,
+                    renderedPath: result.renderedPath,
+                    timestamp: Date.now(),
+                    ownerId: item.ownerId ?? userId ?? null,
+                    isPublic: item.isPublic ?? false,
+                }
+                const saved = await createProject({ item: updatedItem, visibility: "private" })
+
+                if(saved) {
+                    setProject(saved);
+                    setCurrentImage(saved.renderedImage || result.renderedImage);
+                }
             }
         }catch (error) {
             console.error('Generation failed: ', error);
@@ -36,48 +53,51 @@ const VisualizerId = () => {
         }
     }
 
-
-    const hasLocationState = location.state !== null && location.state !== undefined;
-    const [savedProject, setSavedProject] = useState<DesignItem | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
-
     useEffect(() => {
-        if (hasLocationState || !id) {
-            setSavedProject(null);
-            setIsLoading(false);
-            return;
-        }
+        let isMounted = true;
 
-        let isCurrent = true;
-        setSavedProject(null);
-        setIsLoading(true);
-        void getProject(id).then((project) => {
-            if (isCurrent) setSavedProject(project);
-        }).finally(() => {
-            if (isCurrent) setIsLoading(false);
-        });
+        const loadProject = async () => {
+            if (!id) {
+                setIsProjectLoading(false);
+                return;
+            }
+
+            setIsProjectLoading(true);
+
+            const fetchedProject = await getProjectById({ id });
+
+            if (!isMounted) return;
+
+            setProject(fetchedProject);
+            setCurrentImage(fetchedProject?.renderedImage || null);
+            setIsProjectLoading(false);
+            hasInitialGenerated.current = false;
+        };
+
+        loadProject();
 
         return () => {
-            isCurrent = false;
+            isMounted = false;
         };
-    }, [hasLocationState, id]);
-
-    const initialImage = locationState?.initialImage ?? savedProject?.sourceImage ?? null;
-    const name = locationState?.name ?? savedProject?.name ?? 'Untitled Project';
+    }, [id]);
 
     useEffect(() => {
-        if (isLoading || !initialImage || hasInitialGenerated.current) return;
+        if (
+            isProjectLoading ||
+            hasInitialGenerated.current ||
+            !project?.sourceImage
+        )
+            return;
 
-        const existingRender = initialRender ?? savedProject?.renderedImage;
-        hasInitialGenerated.current = true;
-
-        if (existingRender) {
-            setCurrentImage(existingRender);
+        if (project.renderedImage) {
+            setCurrentImage(project.renderedImage);
+            hasInitialGenerated.current = true;
             return;
         }
 
-        void runGeneration();
-    }, [isLoading, initialImage, initialRender, savedProject]);
+        hasInitialGenerated.current = true;
+        void runGeneration(project);
+    }, [project, isProjectLoading]);
 
     return (
         <div className="visualizer">
@@ -98,7 +118,7 @@ const VisualizerId = () => {
                     <div className="panel-header">
                         <div className="panel-meta">
                             <p>Project</p>
-                            <h2>{'Untitled Project'}</h2>
+                            <h2>{project?.name || `Residence${id}`}</h2>
                             <p className="note">Created By You</p>
                         </div>
                         <div className="panel-actions">
@@ -123,8 +143,8 @@ const VisualizerId = () => {
                                  className="render-img" />
                         ) : (
                             <div className="render-placeholder">
-                                {initialImage && (
-                                    <img src={initialImage} alt="Original"
+                                {project?.sourceImage && (
+                                    <img src={project?.sourceImage} alt="Original"
                                          className="render-fallback" />
                                 )}
                             </div>

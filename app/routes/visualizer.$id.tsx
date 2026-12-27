@@ -1,21 +1,13 @@
 import {useEffect, useState, useRef} from "react";
-import {useOutletContext, useParams, useNavigate, useLocation} from "react-router";
+import {useOutletContext, useParams, useNavigate} from "react-router";
 import {createProject, getProjectById} from "../../lib/puter.action";
 import {generate3DView} from "../../lib/ai.action";
 import {Box, X, Share2, Download, RefreshCcw} from "lucide-react";
 import Button from "../../components/ui/Button";
-
-type VisualizerNavigationState = {
-    projectId?: string;
-    initialImage?: string;
-    initialRendered?: string | null;
-    name?: string | null;
-    timestamp?: number;
-};
+import { ReactCompareSlider, ReactCompareSliderImage } from "react-compare-slider";
 
 const VisualizerId = () => {
     const navigate = useNavigate();
-    const location = useLocation();
     const { id } = useParams();
     const hasInitialGenerated = useRef(false);
     const activeProjectIdRef = useRef<string | null>(null);
@@ -24,34 +16,51 @@ const VisualizerId = () => {
     const [currentImage, setCurrentImage] = useState<string | null>( null);
     const { userId } = useOutletContext<AuthContext>()
     const [project, setProject] = useState<DesignItem | null>(null);
+    const [loadedForUserId, setLoadedForUserId] = useState<string | null>(null);
     const [isProjectLoading, setIsProjectLoading] = useState(true);
     const [projectLoadError, setProjectLoadError] = useState<string | null>(null);
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [unsavedItem, setUnsavedItem] = useState<DesignItem | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
-    const navigationState = location.state as VisualizerNavigationState | null;
-
-
-
-
     const handleBack = () => navigate('/');
 
+    const handleExport = async () => {
+        if (!currentImage) return;
+
+        const fallbackWindow = window.open("about:blank", "_blank");
+        if (fallbackWindow) fallbackWindow.opener = null;
+
+        try {
+            const response = await fetch(currentImage);
+            if (!response.ok) throw new Error("Failed to fetch render");
+
+            const objectUrl = URL.createObjectURL(await response.blob());
+            const link = document.createElement("a");
+            link.href = objectUrl;
+            link.download = "nestify-render.png";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+            fallbackWindow?.close();
+        } catch (error) {
+            if (fallbackWindow) {
+                fallbackWindow.location.replace(currentImage);
+            } else {
+                console.error("Failed to export render:", error);
+            }
+        }
+    };
+
     const runGeneration = async (item: DesignItem) => {
-        if(!id || !item.sourceImage) return;
+        if (!id || item.id !== id || !item.sourceImage || !userId || loadedForUserId !== userId) return;
         const visit = visitRef.current;
         try {
             setIsProcessing(true);
             const result = await generate3DView({ sourceImage: item.sourceImage });
 
             if(result.renderedImage) {
-                if (activeProjectIdRef.current !== item.id) {
-                    await createProject({
-                        item: { ...item, renderedImage: result.renderedImage, renderedPath: result.renderedPath },
-                        visibility: item.isPublic ? "public" : "private",
-                        requireHostedRender: true,
-                    });
-                    return;
-                }
+                if (visitRef.current !== visit || activeProjectIdRef.current !== item.id) return;
                 setCurrentImage(result.renderedImage);
 
                 const updatedItem = {
@@ -63,7 +72,7 @@ const VisualizerId = () => {
                     isPublic: item.isPublic ?? false,
                 }
                 const saved = await createProject({ item: updatedItem, visibility: updatedItem.isPublic ? "public" : "private", requireHostedRender: true })
-                if (activeProjectIdRef.current !== item.id) return;
+                if (visitRef.current !== visit || activeProjectIdRef.current !== item.id) return;
 
                 if(saved) {
                     setProject(saved);
@@ -80,11 +89,12 @@ const VisualizerId = () => {
         }
     }
     const retrySave = async () => {
-        if (!unsavedItem) return;
+        if (!unsavedItem || !userId || loadedForUserId !== userId) return;
+        const visit = visitRef.current;
         setSaveError(null);
 
         const saved = await createProject({ item: unsavedItem, visibility: unsavedItem.isPublic ? "public" : "private", requireHostedRender: true });
-        if (activeProjectIdRef.current !== unsavedItem.id) return;
+        if (visitRef.current !== visit || activeProjectIdRef.current !== unsavedItem.id) return;
 
         if (saved) {
             setProject(saved);
@@ -97,6 +107,7 @@ const VisualizerId = () => {
         setUnsavedItem(null);
         setSaveError(null);
         setProjectLoadError(null);
+        setLoadedForUserId(null);
         activeProjectIdRef.current = id ?? null;
         visitRef.current += 1;
         setIsProcessing(false);
@@ -105,23 +116,13 @@ const VisualizerId = () => {
         const loadProject = async () => {
             if (!id) {
                 setIsProjectLoading(false);
+                setProjectLoadError("Unable to load this project. Please try again.");
                 return;
             }
 
             setIsProjectLoading(true);
             setProject(null);
             setCurrentImage(null);
-
-            const fallbackProject: DesignItem | null =
-                navigationState?.projectId === id && typeof navigationState.initialImage === "string"
-                    ? {
-                        id,
-                        name: navigationState.name,
-                        sourceImage: navigationState.initialImage,
-                        renderedImage: navigationState.initialRendered,
-                        timestamp: navigationState.timestamp ?? Date.now(),
-                    }
-                    : null;
 
             let fetchedProject: DesignItem | null = null;
             try {
@@ -132,9 +133,10 @@ const VisualizerId = () => {
 
             if (!isMounted) return;
 
-            const loadedProject = fetchedProject || fallbackProject;
+            const loadedProject = userId && fetchedProject?.id === id ? fetchedProject : null;
             setProject(loadedProject);
             setCurrentImage(loadedProject?.renderedImage || null);
+            setLoadedForUserId(loadedProject ? userId : null);
             setProjectLoadError(loadedProject ? null : "Unable to load this project. Please try again.");
             setIsProjectLoading(false);
             hasInitialGenerated.current = false;
@@ -145,13 +147,15 @@ const VisualizerId = () => {
         return () => {
             isMounted = false;
         };
-    }, [id, loadAttempt, location.state]);
+    }, [id, loadAttempt, userId]);
 
     useEffect(() => {
         if (
             isProjectLoading ||
             hasInitialGenerated.current ||
-            !project?.sourceImage
+            !project?.sourceImage ||
+            !userId ||
+            loadedForUserId !== userId
         )
             return;
 
@@ -163,7 +167,7 @@ const VisualizerId = () => {
 
         hasInitialGenerated.current = true;
         void runGeneration(project);
-    }, [project, isProjectLoading]);
+    }, [project, isProjectLoading, loadedForUserId, userId]);
 
     return (
         <div className="visualizer">
@@ -190,7 +194,7 @@ const VisualizerId = () => {
                         <div className="panel-actions">
                             <Button
                                 size="sm"
-                                onClick={() => {}}
+                                onClick={handleExport}
                                 className="export"
                                 disabled={!currentImage}
                             >
@@ -245,6 +249,40 @@ const VisualizerId = () => {
                         )}
                     </div>
                 </div>
+                <div className="panel compare">
+                    <div className="panel-header">
+                        <div className="panel-meta">
+                            <p>Comparison</p>
+                            <h3>Before and After</h3>
+                        </div>
+                        <div className="hint">Drag to compare</div>
+                    </div>
+
+                    <div className="compare-stage">
+                        {project?.sourceImage && currentImage ? (
+                            <ReactCompareSlider
+                                defaultValue={50}
+                                style={{ width: '100%', height: 'auto' }}
+                                itemOne={
+                                    <ReactCompareSliderImage src={project.sourceImage} alt="before"
+                                                             className="compare-img" />
+                                }
+                                itemTwo={
+                                    <ReactCompareSliderImage src={currentImage} alt="after"
+                                                             className="compare-img" />
+                                }
+                            />
+                        ) : (
+                            <div className="compare-fallback">
+                                {project?.sourceImage && (
+                                    <img src={project.sourceImage} alt="Before" className="compare-img" />
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+
             </section>
         </div>
     )

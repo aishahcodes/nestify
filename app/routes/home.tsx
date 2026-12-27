@@ -1,9 +1,7 @@
 import type { Route } from "./+types/home";
 import Navbar from "../../components/Navbar";
-import {ArrowRight, ArrowUpRight} from "lucide-react";
+import {ArrowRight, ArrowUpRight,Clock,Layers} from "lucide-react";
 import Button from "../../components/ui/Button";
-import {Layers} from "lucide-react";
-import { Clock } from "lucide-react";
 import Upload from "../../components/Upload";
 import {Link, useNavigate, useOutletContext} from "react-router";
 import { useEffect, useRef, useState } from "react";
@@ -67,13 +65,7 @@ export default function Home() {
 
             setProjects((prev) => [saved, ...prev]);
 
-              navigate(`/visualizer/${newId}`, {
-              state: {
-              initialImage: saved.sourceImage,
-              initialRendered: saved.renderedImage || null,
-              name
-              }
-              });
+              navigate(`/visualizer/${newId}`);
 
             return true;
         } finally {

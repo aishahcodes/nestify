@@ -69,9 +69,11 @@ export default function Home() {
 
               navigate(`/visualizer/${newId}`, {
               state: {
+              projectId: newId,
               initialImage: saved.sourceImage,
               initialRendered: saved.renderedImage || null,
-              name
+              name,
+              timestamp: saved.timestamp
               }
               });
 

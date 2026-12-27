@@ -4,6 +4,7 @@ import {createProject, getProjectById} from "../../lib/puter.action";
 import {generate3DView} from "../../lib/ai.action";
 import {Box, X, Share2, Download, RefreshCcw} from "lucide-react";
 import Button from "../../components/ui/Button";
+import { ReactCompareSlider, ReactCompareSliderImage } from "react-compare-slider";
 
 type VisualizerNavigationState = {
     projectId?: string;
@@ -35,6 +36,17 @@ const VisualizerId = () => {
 
 
     const handleBack = () => navigate('/');
+
+    const handleExport = () => {
+        if (!currentImage) return;
+
+        const link = document.createElement("a");
+        link.href = currentImage;
+        link.download = "nestify-render.png";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    };
 
     const runGeneration = async (item: DesignItem) => {
         if(!id || !item.sourceImage) return;
@@ -190,7 +202,7 @@ const VisualizerId = () => {
                         <div className="panel-actions">
                             <Button
                                 size="sm"
-                                onClick={() => {}}
+                                onClick={handleExport}
                                 className="export"
                                 disabled={!currentImage}
                             >
@@ -245,6 +257,40 @@ const VisualizerId = () => {
                         )}
                     </div>
                 </div>
+                <div className="panel compare">
+                    <div className="panel-header">
+                        <div className="panel-meta">
+                            <p>Comparison</p>
+                            <h3>Before and After</h3>
+                        </div>
+                        <div className="hint">Drag to compare</div>
+                    </div>
+                </div>
+
+                <div className="compare-stage">
+                    {project?.sourceImage && currentImage ? (
+                        <ReactCompareSlider
+                            defaultValue={50}
+                            style={{ width: '100%', height: 'auto' }}
+                            itemOne={
+                                <ReactCompareSliderImage src={project.sourceImage} alt="before"
+                                                         className="compare-img" />
+                            }
+                            itemTwo={
+                                <ReactCompareSliderImage src={currentImage} alt="after"
+                                                         className="compare-img" />
+                            }
+                        />
+                    ) : (
+                        <div className="compare-fallback">
+                            {project?.sourceImage && (
+                                <img src={project.sourceImage} alt="Before" className="compare-img" />
+                            )}
+                        </div>
+                    )}
+                </div>
+
+
             </section>
         </div>
     )

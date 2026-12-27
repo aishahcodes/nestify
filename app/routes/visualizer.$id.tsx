@@ -9,12 +9,14 @@ const VisualizerId = () => {
     const navigate = useNavigate();
     const { id } = useParams();
     const hasInitialGenerated = useRef(false);
+    const activeProjectIdRef = useRef<string | null>(null);
     const [isProcessing, setIsProcessing] = useState(false);
     const [currentImage, setCurrentImage] = useState<string | null>( null);
     const { userId } = useOutletContext<AuthContext>()
     const [project, setProject] = useState<DesignItem | null>(null);
     const [isProjectLoading, setIsProjectLoading] = useState(true);
-
+    const [unsavedItem, setUnsavedItem] = useState<DesignItem | null>(null);
+    const [saveError, setSaveError] = useState<string | null>(null);
 
 
 
@@ -29,6 +31,14 @@ const VisualizerId = () => {
             const result = await generate3DView({ sourceImage: item.sourceImage });
 
             if(result.renderedImage) {
+                if (activeProjectIdRef.current !== item.id) {
+                    await createProject({
+                        item: { ...item, renderedImage: result.renderedImage, renderedPath: result.renderedPath },
+                        visibility: "private",
+                        requireHostedRender: true,
+                    });
+                    return;
+                }
                 setCurrentImage(result.renderedImage);
 
                 const updatedItem = {
@@ -39,21 +49,42 @@ const VisualizerId = () => {
                     ownerId: item.ownerId ?? userId ?? null,
                     isPublic: item.isPublic ?? false,
                 }
-                const saved = await createProject({ item: updatedItem, visibility: "private" })
+                const saved = await createProject({ item: updatedItem, visibility: "private", requireHostedRender: true })
+                if (activeProjectIdRef.current !== item.id) return;
 
                 if(saved) {
                     setProject(saved);
                     setCurrentImage(saved.renderedImage || result.renderedImage);
-                }
+                } else {
+                setUnsavedItem(updatedItem);
+                setSaveError('The render was not saved. Retry the save.');
+            }
             }
         }catch (error) {
             console.error('Generation failed: ', error);
         }finally {
-            setIsProcessing(false);
+            if (activeProjectIdRef.current === item.id) setIsProcessing(false);
         }
     }
+    const retrySave = async () => {
+        if (!unsavedItem) return;
+        setSaveError(null);
 
+        const saved = await createProject({ item: unsavedItem, visibility: "private", requireHostedRender: true });
+        if (activeProjectIdRef.current !== unsavedItem.id) return;
+
+        if (saved) {
+            setProject(saved);
+            setUnsavedItem(null);
+        } else {
+            setSaveError('Still not saved. Please try again.');
+        }
+    };
     useEffect(() => {
+        setUnsavedItem(null);
+        setSaveError(null);
+        activeProjectIdRef.current = id ?? null;
+        setIsProcessing(false);
         let isMounted = true;
 
         const loadProject = async () => {
@@ -136,7 +167,12 @@ const VisualizerId = () => {
                             </Button>
                         </div>
                     </div>
-
+                    {saveError && (
+                        <div>
+                            <p>{saveError}</p>
+                            <Button size="sm" onClick={retrySave}>Retry save</Button>
+                        </div>
+                    )}
                     <div className={`render-area ${isProcessing ? 'is-processing': ''}`}>
                         {currentImage ? (
                             <img src={currentImage} alt="AI Render"

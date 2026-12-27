@@ -17,7 +17,7 @@ export const getCurrentUser = async () => {
     }
 }
 
-export const createProject = async ({ item, visibility = "private" }: CreateProjectParams): Promise<DesignItem | null | undefined> => {
+export const createProject = async ({ item, visibility = "private", requireHostedRender = false }: CreateProjectParams): Promise<DesignItem | null | undefined> => {
     if(!PUTER_WORKER_URL) {
         console.warn('Missing VITE_PUTER_WORKER_URL; skip project save;');
         return null;
@@ -49,6 +49,11 @@ export const createProject = async ({ item, visibility = "private" }: CreateProj
         : item.renderedImage && isHostedUrl(item.renderedImage)
             ? item.renderedImage
             : undefined;
+
+    if (requireHostedRender && !resolvedRender) {
+        console.warn('Failed to host rendered image, skipping save.');
+        return null;
+    }
 
     const {
         sourcePath: _sourcePath,

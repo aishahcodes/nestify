@@ -76,4 +76,8 @@ lib/          Puter actions, hosting, AI and worker code
 public/       Static files
 type.d.ts     Shared TypeScript types
 ```
+
+## Acknowledgements
+
+Built by following the JS Mastery tutorial "Build and Deploy a Full-Stack AI App".
  

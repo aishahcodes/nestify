@@ -5,7 +5,7 @@ import Button from "../../components/ui/Button";
 import {Layers} from "lucide-react";
 import { Clock } from "lucide-react";
 import Upload from "../../components/Upload";
-import {useNavigate} from "react-router";
+import {Link, useNavigate, useOutletContext} from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { createProject, getProjects } from "../../lib/puter.action";
 
@@ -18,18 +18,30 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Home() {
     const navigate = useNavigate();
+    const { isSignedIn, userId } = useOutletContext<AuthContext>();
+    const currentIdentity = isSignedIn ? userId : null;
     const [projects, setProjects] = useState<DesignItem[]>([]);
     const isCreatingProjectRef = useRef(false);
+    const currentIdentityRef = useRef(currentIdentity);
+
+    currentIdentityRef.current = currentIdentity;
 
     useEffect(() => {
-        const fetchProjects = async () => {
-            const items = await getProjects();
+        let isCurrent = true;
+        setProjects([]);
 
-            setProjects(items)
+        if (currentIdentity) {
+            void getProjects().then((items) => {
+                if (isCurrent && currentIdentityRef.current === currentIdentity) {
+                    setProjects(items);
+                }
+            });
         }
 
-        fetchProjects();
-    }, []);
+        return () => {
+            isCurrent = false;
+        };
+    }, [currentIdentity]);
 
     const handleUploadComplete = async (base64Image: string) => {
 
@@ -131,7 +143,7 @@ export default function Home() {
 
                   <div className="projects-grid">
                       {projects.map(({ id, name, renderedImage, sourceImage, timestamp }) => (
-                          <div key={id} className="project-card group" onClick={() => navigate(`/visualizer/${id}`)}>
+                          <Link key={id} to={`/visualizer/${id}`} className="project-card group">
                            <div className="preview">
                           <img
                               src= {renderedImage || sourceImage}
@@ -155,9 +167,9 @@ export default function Home() {
                           </div>
                           <div className="arrow">
                               <ArrowUpRight size={18} />
+                          </div>
                            </div>
-                           </div>
-                           </div>
+                          </Link>
                       ))}
                   </div>
               </div>

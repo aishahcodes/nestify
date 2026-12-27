@@ -1,87 +1,72 @@
-# Welcome to React Router!
+# Nestify
 
-A modern, production-ready template for building full-stack React applications using React Router.
+Turn a 2D floor plan into a 3D visualization with AI.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+## Screenshots
+
+### Home and projects
+
+![Nestify home page with upload box and project list](screenshots/home.jpeg)
+
+### 3D render
+
+![3D render of a floor plan in the Nestify editor](screenshots/render.png)
+
+### Before and after
+
+![Slider comparing the 2D floor plan with the 3D render](screenshots/compare.png)
 
 ## Features
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+- Sign in with a Puter account
+- Upload a floor plan (JPG or PNG) by clicking or dragging
+- Generate a 3D render from the floor plan
+- Save projects and open them again later
+- Compare the original plan and the render with a before/after slider
+- Download the 3D render
+- Retry saving if a render fails to save
+
+## Tech Stack
+
+- React and React Router
+- TypeScript
+- Vite
+- Tailwind CSS
+- Puter.js (authentication, AI, hosting, key-value storage and workers)
+- react-compare-slider
+- Lucide icons
 
 ## Getting Started
 
-### Installation
-
-Install the dependencies:
+You need Node.js, npm and a [Puter](https://puter.com) account.
 
 ```bash
+git clone https://github.com/aishahcodes/nestify.git
+cd nestify
 npm install
 ```
 
-### Development
-
-Start the development server with HMR:
-
-```bash
-npm run dev
-```
-
-Your application will be available at `http://localhost:5173`.
-
-## Building for Production
-
-Create a production build:
-
-```bash
-npm run build
-```
-
-## Deployment
-
-### Docker Deployment
-
-To build and run using Docker:
-
-```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
-```
-
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
+1. Create a worker in Puter using the code in `lib/puter.worker.js`.
+2. Create a `.env.local` file in the project root:
 
 ```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
+VITE_PUTER_WORKER_URL=your-worker-url
 ```
 
-## Styling
+3. Run `npm run dev` and open http://localhost:5173.
 
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
+Redeploy the worker whenever you change `lib/puter.worker.js`.
 
----
+## Project Structure
 
-Built with ❤️ using React Router.
+```
+app/          Pages and routes
+components/   Reusable UI components
+lib/          Puter actions, hosting, AI and worker code
+public/       Static files
+type.d.ts     Shared TypeScript types
+```
+
+## Acknowledgements
+
+Built by following the JS Mastery tutorial "Build and Deploy a Full-Stack AI App".

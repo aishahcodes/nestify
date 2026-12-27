@@ -1,22 +1,35 @@
 import {useEffect, useState, useRef} from "react";
-import {useOutletContext, useParams, useNavigate} from "react-router";
+import {useOutletContext, useParams, useNavigate, useLocation} from "react-router";
 import {createProject, getProjectById} from "../../lib/puter.action";
 import {generate3DView} from "../../lib/ai.action";
 import {Box, X, Share2, Download, RefreshCcw} from "lucide-react";
 import Button from "../../components/ui/Button";
 
+type VisualizerNavigationState = {
+    projectId?: string;
+    initialImage?: string;
+    initialRendered?: string | null;
+    name?: string | null;
+    timestamp?: number;
+};
+
 const VisualizerId = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const { id } = useParams();
     const hasInitialGenerated = useRef(false);
     const activeProjectIdRef = useRef<string | null>(null);
+    const visitRef = useRef(0);
     const [isProcessing, setIsProcessing] = useState(false);
     const [currentImage, setCurrentImage] = useState<string | null>( null);
     const { userId } = useOutletContext<AuthContext>()
     const [project, setProject] = useState<DesignItem | null>(null);
     const [isProjectLoading, setIsProjectLoading] = useState(true);
+    const [projectLoadError, setProjectLoadError] = useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [unsavedItem, setUnsavedItem] = useState<DesignItem | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
+    const navigationState = location.state as VisualizerNavigationState | null;
 
 
 
@@ -25,7 +38,7 @@ const VisualizerId = () => {
 
     const runGeneration = async (item: DesignItem) => {
         if(!id || !item.sourceImage) return;
-
+        const visit = visitRef.current;
         try {
             setIsProcessing(true);
             const result = await generate3DView({ sourceImage: item.sourceImage });
@@ -34,7 +47,7 @@ const VisualizerId = () => {
                 if (activeProjectIdRef.current !== item.id) {
                     await createProject({
                         item: { ...item, renderedImage: result.renderedImage, renderedPath: result.renderedPath },
-                        visibility: "private",
+                        visibility: item.isPublic ? "public" : "private",
                         requireHostedRender: true,
                     });
                     return;
@@ -49,7 +62,7 @@ const VisualizerId = () => {
                     ownerId: item.ownerId ?? userId ?? null,
                     isPublic: item.isPublic ?? false,
                 }
-                const saved = await createProject({ item: updatedItem, visibility: "private", requireHostedRender: true })
+                const saved = await createProject({ item: updatedItem, visibility: updatedItem.isPublic ? "public" : "private", requireHostedRender: true })
                 if (activeProjectIdRef.current !== item.id) return;
 
                 if(saved) {
@@ -63,14 +76,14 @@ const VisualizerId = () => {
         }catch (error) {
             console.error('Generation failed: ', error);
         }finally {
-            if (activeProjectIdRef.current === item.id) setIsProcessing(false);
+            if (visitRef.current === visit) setIsProcessing(false);
         }
     }
     const retrySave = async () => {
         if (!unsavedItem) return;
         setSaveError(null);
 
-        const saved = await createProject({ item: unsavedItem, visibility: "private", requireHostedRender: true });
+        const saved = await createProject({ item: unsavedItem, visibility: unsavedItem.isPublic ? "public" : "private", requireHostedRender: true });
         if (activeProjectIdRef.current !== unsavedItem.id) return;
 
         if (saved) {
@@ -83,7 +96,9 @@ const VisualizerId = () => {
     useEffect(() => {
         setUnsavedItem(null);
         setSaveError(null);
+        setProjectLoadError(null);
         activeProjectIdRef.current = id ?? null;
+        visitRef.current += 1;
         setIsProcessing(false);
         let isMounted = true;
 
@@ -94,13 +109,33 @@ const VisualizerId = () => {
             }
 
             setIsProjectLoading(true);
+            setProject(null);
+            setCurrentImage(null);
 
-            const fetchedProject = await getProjectById({ id });
+            const fallbackProject: DesignItem | null =
+                navigationState?.projectId === id && typeof navigationState.initialImage === "string"
+                    ? {
+                        id,
+                        name: navigationState.name,
+                        sourceImage: navigationState.initialImage,
+                        renderedImage: navigationState.initialRendered,
+                        timestamp: navigationState.timestamp ?? Date.now(),
+                    }
+                    : null;
+
+            let fetchedProject: DesignItem | null = null;
+            try {
+                fetchedProject = await getProjectById({ id });
+            } catch (error) {
+                console.error("Failed to load project:", error);
+            }
 
             if (!isMounted) return;
 
-            setProject(fetchedProject);
-            setCurrentImage(fetchedProject?.renderedImage || null);
+            const loadedProject = fetchedProject || fallbackProject;
+            setProject(loadedProject);
+            setCurrentImage(loadedProject?.renderedImage || null);
+            setProjectLoadError(loadedProject ? null : "Unable to load this project. Please try again.");
             setIsProjectLoading(false);
             hasInitialGenerated.current = false;
         };
@@ -110,7 +145,7 @@ const VisualizerId = () => {
         return () => {
             isMounted = false;
         };
-    }, [id]);
+    }, [id, loadAttempt, location.state]);
 
     useEffect(() => {
         if (
@@ -177,6 +212,19 @@ const VisualizerId = () => {
                         {currentImage ? (
                             <img src={currentImage} alt="AI Render"
                                  className="render-img" />
+                        ) : projectLoadError ? (
+                            <div className="render-placeholder">
+                                <div>
+                                    <p role="alert">{projectLoadError}</p>
+                                    <Button size="sm" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
+                                        Retry
+                                    </Button>
+                                </div>
+                            </div>
+                        ) : isProjectLoading ? (
+                            <div className="render-placeholder">
+                                <p>Loading project...</p>
+                            </div>
                         ) : (
                             <div className="render-placeholder">
                                 {project?.sourceImage && (

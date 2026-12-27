@@ -1,6 +1,7 @@
 import puter from "@heyputer/puter.js";
 import { getOrCreateHostingConfig, uploadImageToHosting } from "./puter.hosting";
 import {isHostedUrl} from "./utils";
+import {PUTER_WORKER_URL} from "./constants"
 
 const projectKey = (projectId: string) => `nestify_project_${projectId}`;
 
@@ -16,8 +17,11 @@ export const getCurrentUser = async () => {
     }
 }
 
-export const createProject = async ({ item }: CreateProjectParams):
-    Promise<DesignItem | null | undefined> => {
+export const createProject = async ({ item, visibility = "private", requireHostedRender = false }: CreateProjectParams): Promise<DesignItem | null | undefined> => {
+    if(!PUTER_WORKER_URL) {
+        console.warn('Missing VITE_PUTER_WORKER_URL; skip project save;');
+        return null;
+    }
     const projectId = item.id;
 
     const hosting = await getOrCreateHostingConfig();
@@ -46,6 +50,11 @@ export const createProject = async ({ item }: CreateProjectParams):
             ? item.renderedImage
             : undefined;
 
+    if (requireHostedRender && !resolvedRender) {
+        console.warn('Failed to host rendered image, skipping save.');
+        return null;
+    }
+
     const {
         sourcePath: _sourcePath,
         renderedPath: _renderedPath,
@@ -60,26 +69,80 @@ export const createProject = async ({ item }: CreateProjectParams):
     }
 
     try {
-        const stored = await puter.kv.set(projectKey(projectId), payload);
-        if (!stored) return null;
+        const response = await puter.workers.exec(`${PUTER_WORKER_URL}/api/projects/save`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                project: payload,
+                visibility
+            }),
+        });
+        if(!response.ok) {
+            console.error('failed to save the project', await response.text());
+            return null;
+        }
 
-        return payload;
+        const data = (await response.json()) as { project?: DesignItem | null }
+
+        return data?.project ?? null;
     } catch (e) {
         console.log('Failed to save project', e)
         return null;
     }
 }
 
-export const getProject = async (projectId: string): Promise<DesignItem | null> => {
+export const getProjects = async () => {
+    if(!PUTER_WORKER_URL) {
+        console.warn('Missing VITE_PUTER_WORKER_URL; skip history fetch;');
+        return []
+    }
+
     try {
-        const project = await puter.kv.get(projectKey(projectId)) as DesignItem | null;
-        if (!project || project.id !== projectId || typeof project.sourceImage !== "string") {
+        const response = await puter.workers.exec(`${PUTER_WORKER_URL}/api/projects/list`, { method: 'GET' });
+
+        if(!response.ok) {
+            console.error('Failed to fetch history', await response.text());
+            return [];
+        }
+
+        const data = (await response.json()) as { projects?: DesignItem[] | null };
+        return Array.isArray(data?.projects) ? data?.projects : [];
+    } catch (e) {
+        console.error('Failed to get projects', e);
+        return [];
+    }
+}
+
+export const getProjectById = async ({ id }: { id: string }) => {
+    if (!PUTER_WORKER_URL) {
+        console.warn("Missing VITE_PUTER_WORKER_URL; skipping project fetch.");
+        return null;
+    }
+
+    console.log("Fetching project with ID:", id);
+
+    try {
+        const response = await puter.workers.exec(
+            `${PUTER_WORKER_URL}/api/projects/get?id=${encodeURIComponent(id)}`,
+            { method: "GET" },
+        );
+
+        console.log("Fetch project response:", response);
+
+        if (!response.ok) {
+            console.error("Failed to fetch project:", await response.text());
             return null;
         }
 
-        return project;
-    } catch (e) {
-        console.warn('Failed to load project', e);
+        const data = (await response.json()) as {
+            project?: DesignItem | null;
+        };
+
+        console.log("Fetched project data:", data);
+
+        return data?.project ?? null;
+    } catch (error) {
+        console.error("Failed to fetch project:", error);
         return null;
     }
-}
+};

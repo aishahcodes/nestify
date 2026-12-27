@@ -119,6 +119,7 @@ interface StoreHostedImageParams {
 interface CreateProjectParams {
     item: DesignItem;
     visibility?: "private" | "public";
+    requireHostedRender?: boolean;
 }
 
 interface Generate3DViewParams {

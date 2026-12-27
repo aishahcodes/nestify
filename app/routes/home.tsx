@@ -5,9 +5,9 @@ import Button from "../../components/ui/Button";
 import {Layers} from "lucide-react";
 import { Clock } from "lucide-react";
 import Upload from "../../components/Upload";
-import {useNavigate} from "react-router";
-import {useState} from "react";
-import {createProject} from "../../lib/puter.action"
+import {Link, useNavigate, useOutletContext} from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { createProject, getProjects } from "../../lib/puter.action";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -18,37 +18,68 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Home() {
     const navigate = useNavigate();
+    const { isSignedIn, userId } = useOutletContext<AuthContext>();
+    const currentIdentity = isSignedIn ? userId : null;
     const [projects, setProjects] = useState<DesignItem[]>([]);
+    const isCreatingProjectRef = useRef(false);
+    const currentIdentityRef = useRef(currentIdentity);
+
+    currentIdentityRef.current = currentIdentity;
+
+    useEffect(() => {
+        let isCurrent = true;
+        setProjects([]);
+
+        if (currentIdentity) {
+            void getProjects().then((items) => {
+                if (isCurrent && currentIdentityRef.current === currentIdentity) {
+                    setProjects(items);
+                }
+            });
+        }
+
+        return () => {
+            isCurrent = false;
+        };
+    }, [currentIdentity]);
 
     const handleUploadComplete = async (base64Image: string) => {
-        const newId = Date.now().toString();
-        const name = `Residence ${newId}`;
 
-        const newItem = {
-            id: newId, name, sourceImage: base64Image,
-            renderedImage: undefined,
-            timestamp: Date.now(),
+        if (isCreatingProjectRef.current) return false;
+        isCreatingProjectRef.current = true;
 
+        try {
+              const newId = Date.now().toString();
+              const name = `Residence ${newId}`;
+
+              const newItem = {
+              id: newId, name, sourceImage: base64Image,
+              renderedImage: undefined,
+              timestamp: Date.now(),
+
+              }
+              const saved = await createProject({ item: newItem, visibility: 'private'});
+
+              if(!saved) {
+              console.error("Failed to create project");
+              return false;
+              }
+
+            setProjects((prev) => [saved, ...prev]);
+
+              navigate(`/visualizer/${newId}`, {
+              state: {
+              initialImage: saved.sourceImage,
+              initialRendered: saved.renderedImage || null,
+              name
+              }
+              });
+
+            return true;
+        } finally {
+            isCreatingProjectRef.current = false;
         }
-        const saved = await createProject({ item: newItem, visibility: 'private'});
-
-        if(!saved) {
-            console.error("Failed to create project");
-            return false;
-        }
-
-        setProjects((prev) => [newItem, ...prev] );
-
-        navigate(`/visualizer/${newId}`, {
-            state: {
-                initialImage: saved.sourceImage,
-                initialRendered: saved.renderedImage || null,
-                name
-            }
-        });
-
-        return true;
-    }
+    };
   return (
       <div className="home">
         <Navbar/>
@@ -112,7 +143,7 @@ export default function Home() {
 
                   <div className="projects-grid">
                       {projects.map(({ id, name, renderedImage, sourceImage, timestamp }) => (
-                          <div key={id} className="project-card group">
+                          <Link key={id} to={`/visualizer/${id}`} className="project-card group">
                            <div className="preview">
                           <img
                               src= {renderedImage || sourceImage}
@@ -136,9 +167,9 @@ export default function Home() {
                           </div>
                           <div className="arrow">
                               <ArrowUpRight size={18} />
+                          </div>
                            </div>
-                           </div>
-                           </div>
+                          </Link>
                       ))}
                   </div>
               </div>
